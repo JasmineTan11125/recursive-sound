@@ -99,13 +99,50 @@ function computePoint(point: Point, cx: number, cy: number, maxIterations: numbe
     }
     return iterations
 }
+
+function computePointDem(point: Point, cx: number, cy: number, maxIterations: number, overflow: number) {
+    const huge = 100000.0
+    let x = point.x, y = point.y, x2 = 0.0, y2 = 0.0, dist = 0.0, xorbit = [], yorbit = []
+    xorbit[0] = 0.0
+    yorbit[0] = 0.0
+
+    let iterations = 0
+    while ((iterations < maxIterations) && ((x2 + y2) < huge)) {
+        let temp = x2 - y2 + cx
+        y = 2 * x * y + cy
+        x = temp
+        x2 = x * x
+        y2 = y * y
+        iterations++
+        xorbit[iterations] = x
+        yorbit[iterations] = y
+    }
+    if ((x2 + y2) > huge) {
+        let xder = 0.0, yder = 0.0
+        let i = 0
+        let flag = false
+        while ((i < iterations) && !flag) {
+            let temp = 2 * (xorbit[i] * xder - yorbit[i] * yder) + 1
+            yder = 2 * (yorbit[i] * xder + xorbit[i] * yder)
+            xder = temp
+            flag = Math.max(Math.abs(xder), Math.abs(yder)) > overflow
+            i++
+        }
+        if (!flag) {
+            dist = (Math.log(x2 + y2) * Math.sqrt(x2 + y2)) / Math.sqrt(xder * xder + yder * yder)
+        }
+    }
+    return dist
+}
 export function generateMandelbrot(
   canvas: HTMLCanvasElement,
   mandelbrotWindow: FractalPlane,
   canvasWidth: number,
   canvasHeight: number,
+  renderMethod: string,
   maxIterations : number,
   threshold: number,
+  overflow: number,
   palette: number
 ): string {
   const ctx = canvas.getContext("2d");
@@ -113,6 +150,8 @@ export function generateMandelbrot(
     // @ts-ignore
     ctx.reset();
     const scalingFactor = getScalingFactors(mandelbrotWindow, canvasWidth, canvasHeight);
+    const delta = threshold * scalingFactor.x;
+    console.log("delta: ", delta);
     const manYArray = [];
     for (let iy = 0; iy < canvasHeight; iy++) {
       const cy = mandelbrotWindow.y_min + iy * scalingFactor.y
@@ -120,8 +159,19 @@ export function generateMandelbrot(
       for (let ix = 0; ix < canvasWidth; ix++) {
         const cx = mandelbrotWindow.x_min + ix * scalingFactor.x
         const currentPoint = {x: 0.0, y: 0.0}
-        const i = computePoint(currentPoint, cx, cy, maxIterations , threshold);
-        setColourUsingLevelSetMethod(i, maxIterations , ctx, palette);
+        let i;
+        if (renderMethod === 'lsm') {
+          i = computePoint(currentPoint, cx, cy, maxIterations , threshold);
+          setColourUsingLevelSetMethod(i, maxIterations, ctx, palette);
+        }
+        else if (renderMethod === 'dem') {
+          i = computePointDem(currentPoint, cx, cy, maxIterations, overflow);
+          if (i < delta) {
+            ctx.fillStyle = "#000000"
+          } else {
+            ctx.fillStyle = colourPalettes[palette][parseInt((i * 100 % colourPalettes[palette].length).toString())];
+          }
+        }
         manXArray.push(i);
         ctx.fillRect(ix, iy, 1, 1)
       }
@@ -138,10 +188,12 @@ export function generateMandelbrot(
     juliaWindow: FractalPlane,
     canvasWidth: number,
     canvasHeight: number,
+    renderMethod: string,
     maxIterations : number,
     threshold: number,
     cx: number,
     cy: number,
+    overflow: number,
     palette: number
   ): string {
     const ctx = canvas.getContext("2d");

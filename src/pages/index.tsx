@@ -2,7 +2,6 @@ import io, {Socket} from "socket.io-client";
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import styled from "styled-components";
 import Select from "react-select";
-import { useGesture } from '@use-gesture/react';
 
 import {
   colourPalettes,
@@ -28,7 +27,9 @@ export default function Home() {
   );
   const [paletteNumber, setPaletteNumber] = useState<OptionType>(palettes[16]);
   const [maxIterations, setMaxIterations] = useState<number>(100);
-  const [threshold, setThreshold] = useState<number>(100);
+  const [lsmThreshold, setLsmThreshold] = useState<number>(100);
+  const [demThreshold, setDemThreshold] = useState<number>(0.2);
+  const [overflow, setOverflow] = useState<number>(100000000000)
   const [canvasHeight, setCanvasHeight] = useState<number>(256);
   const [canvasWidth, setCanvasWidth] = useState<number>(256);
   const [mandelbrotWindow, setMandelbrotWindow] = useState<FractalPlane>(defaultMandelbrotPlane)
@@ -47,13 +48,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    console.log("julia window ", juliaWindow);
     julia();
-  }, [cx, cy, maxIterations, paletteNumber, threshold, canvasHeight, canvasWidth, juliaWindow]);
+  }, [cx, cy, maxIterations, paletteNumber, lsmThreshold, demThreshold, canvasHeight, canvasWidth, juliaWindow, renderOption]);
 
   useEffect(() => {
     mandelbrot();
-  }, [maxIterations, paletteNumber, threshold, canvasHeight, canvasWidth, mandelbrotWindow]);
+  }, [maxIterations, paletteNumber, lsmThreshold, demThreshold, canvasHeight, canvasWidth, mandelbrotWindow, renderOption]);
 
   useEffect(() => {
     sendMandelbrotMessage(mandelbrot2DArray)
@@ -63,18 +63,7 @@ export default function Home() {
     sendJuliaMessage(julia2DArray)
   }, [julia2DArray]);
 
-  function scaleCx(x: number) {
-    let scaledCx = (x/256 * 4) - 2;
-    setCx(scaledCx);
-  }
-
-  function scaleCy(y: number) {
-    let scaledCy = (y/256 * 4) - 2;
-    setCy(scaledCy);
-  }
-
   const socketInitializer = async () => {
-    await fetch("/api/socket");
     await fetch("/api/socket");
 
     socket = io();
@@ -87,14 +76,17 @@ export default function Home() {
   };
 
   const mandelbrot = () => {
+    const threshold = renderOption.value === 'lsm' ? lsmThreshold : demThreshold;
     if (mandelbrotCanvasRef.current) {
       const mandelbrotString = generateMandelbrot(
         mandelbrotCanvasRef.current,
         mandelbrotWindow,
         canvasWidth,
         canvasHeight,
+        renderOption.value,
         maxIterations,
         threshold,
+        overflow,
         parseInt(paletteNumber.value)
       );
       setMandelbrot2DArray(mandelbrotString);
@@ -108,10 +100,12 @@ export default function Home() {
         juliaWindow,
         canvasWidth,
         canvasHeight,
+        renderOption.value,
         maxIterations,
-        threshold,
+        lsmThreshold,
         cx,
         cy,
+        overflow,
         parseInt(paletteNumber.value)
       );
       setJulia2DArray(juliaString);
@@ -308,14 +302,14 @@ export default function Home() {
   return (
     <Page>
       <ButtonContainer>
-        {/*<Label>Render Algorithm{" "}
+        <Label>Render Algorithm{" "}
       <FractalSelect
         options={renderOptions}
         value={renderOption}
         onChange={(option) => {
           setRenderOption((option ?? renderOptions[1]) as OptionType);
         }}
-      /></Label>*/}
+      /></Label>
       <Label>Color Palette{" "}
       <FractalSelect
         options={palettes}
@@ -324,8 +318,7 @@ export default function Home() {
           setPaletteNumber((option ?? palettes[0]) as OptionType);
         }}
       /></Label>
-        {/*}  </ButtonContainer>
-      <ButtonContainer>*/}
+        <ButtonRow>
       <Label>Height{" "}
       <Input
         type="number"
@@ -343,8 +336,7 @@ export default function Home() {
         value={canvasWidth}
         step={1}
         onChange={(value) => setCanvasWidth(value.target.valueAsNumber)}
-      /></Label></ButtonContainer>
-      <ButtonContainer>
+      /></Label></ButtonRow>
       <Label>Iterations{" "}
       <Input
         type="number"
@@ -358,13 +350,36 @@ export default function Home() {
         <Label>Threshold{"   "}
         <Input
           type="number"
-          value={threshold}
+          value={lsmThreshold}
           step={100}
           min={100}
           max={10000}
-          onChange={(value) => setThreshold(value.target.valueAsNumber)}
+          onChange={(value) => setLsmThreshold(value.target.valueAsNumber)}
         /></Label>
-      )}</ButtonContainer>
+      )}
+        {renderOption.value && renderOption.value === 'dem' && (
+          <>
+        <Label>Threshold{"   "}
+        <Input
+          type="number"
+          value={demThreshold}
+          step={0.01}
+          min={0}
+          max={3}
+          onChange={(value) => setDemThreshold(value.target.valueAsNumber)}
+        /></Label>
+            <Label>Threshold{"   "}
+        <Input
+          type="number"
+          value={overflow}
+          step={100000000000}
+          min={0}
+          max={100000000000000}
+          onChange={(value) => setOverflow(value.target.valueAsNumber)}
+        /></Label>
+            </>
+      )}
+      </ButtonContainer>
       <ButtonContainer>
         <ButtonColumn>
         <Label>Zoom Mandelbrot</Label>
@@ -387,8 +402,6 @@ export default function Home() {
             <StyledButton onClick={zoomMandelbrot('lr')}>Lower-Right</StyledButton>
           </ButtonRow>
         </ButtonColumn>
-      </ButtonContainer>
-      <ButtonContainer>
         <ButtonColumn>
         <Label>Zoom Julia</Label>
          <StyledButton onClick={zoomJulia('reset')}>RESET</StyledButton>
@@ -472,25 +485,25 @@ const Page = styled.div`
 `;
 
 const FractalSelect = styled(Select)`
-  padding-left: 1rem; 
-  font-size: 1rem; 
+  padding-left: .5rem;
+  font-size: 0.85rem; 
   max-width: 512px; 
   `;
 
 const Label = styled.label`
   display: flex;
   flex-direction: row;
-  font-size: 1rem;
-  padding: 1rem;
+  font-size: .85rem;
+  padding: .5rem;
   height: 100%;
   align-items: center;
 `;
 
 const Input = styled.input`
-  min-height: 38px;
-  padding: 0.6rem;
-  margin-left: 1rem ;
-  font-size: 1rem;
+  min-height: 30px;
+  padding: 0.5rem;
+  margin-left: .5rem ;
+  font-size: 0.85rem;
   transition: all 100ms;
   background-color: hsl(0, 0%, 100%);
   border-color: hsl(0, 0%, 80%);
@@ -537,23 +550,25 @@ const Scroller = styled.div`
 `;
 const ButtonContainer = styled.div`
   display: flex;
-  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
 `;
 
 const ButtonRow = styled.div`
-  display: flex;
+  display: flex; 
   flex-direction: row;
   align-items: center;
 `;
 
 const ButtonColumn = styled.div`
+  padding: 0.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
 `;
 
 const StyledButton = styled.button`
-  width: 100px;  
-  min-height: 32px;  
+  font-size: 0.7rem;
+  width: 80px;  
+  min-height: 22px;  
 `;
