@@ -1,4 +1,4 @@
-import { DataOptionType } from "@/utils/matrixPatternGenerator";
+import { DataOptionType } from "@/utils/matrixGenerator";
 
 export interface TransformMatrix {
   matrix: number[][];
@@ -9,6 +9,7 @@ export interface TransformMatrix {
 }
 
 export const transforms: DataOptionType[] = [
+  { value: "none", label: "None" },
   { value: "invert", label: "Invert" },
   { value: "scale", label: "Scale" },
   { value: "rotate", label: "Rotate" },
@@ -22,6 +23,8 @@ export const transforms: DataOptionType[] = [
 
 export const transformMatrix = ({ transform, matrix, options }: TransformMatrix): number[][] => {
   switch (transform) {
+    case 'none':
+      return matrix;
     case 'invert':
       return invert(matrix);
     case 'scale':
