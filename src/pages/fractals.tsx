@@ -14,6 +14,7 @@ import {
   OptionType,
   renderOptions,
 } from "@/utils/fractal";
+import WindowZoomer from "@/components/WindowZoomer";
 
 const Knob = dynamic(() => import("el-vis-audio").then((mod) => mod.KnobParamLabel),
   {ssr: false}
@@ -180,140 +181,6 @@ export default function Fractals() {
     setMandelbrotMouseDown(false);
   }
 
-  const zoomMandelbrot = (value: string) => () => {
-    if (value === 'reset') {
-      setMandelbrotWindow({
-        x_min: -2.5,
-        y_min: -1.25,
-        x_max: 0.8,
-        y_max: 1.25
-      });
-    }
-    if (value === 'ul') {
-      const tempWindow = mandelbrotWindow;
-      tempWindow.x_max = tempWindow.x_max * 0.75;
-      tempWindow.y_max = tempWindow.y_max * 0.75;
-      setMandelbrotWindow({...tempWindow});
-    }
-    if (value === 'l') {
-      const tempWindow = mandelbrotWindow;
-      tempWindow.x_max = tempWindow.x_max * 0.75;
-      tempWindow.y_max = tempWindow.y_max * 0.885;
-      tempWindow.y_min = tempWindow.y_min * 0.885;
-      setMandelbrotWindow({...tempWindow});
-    }
-    if (value === 'r') {
-      const tempWindow = mandelbrotWindow;
-      tempWindow.x_min = tempWindow.x_min * 0.75;
-      tempWindow.y_max = tempWindow.y_max * 0.885;
-      tempWindow.y_min = tempWindow.y_min * 0.885;
-      setMandelbrotWindow({...tempWindow});
-    } else if (value === 'ur') {
-      const tempWindow = mandelbrotWindow;
-      tempWindow.x_min = tempWindow.x_min * 0.75;
-      tempWindow.y_max = tempWindow.y_max * 0.75;
-      setMandelbrotWindow({...tempWindow});
-    } else if (value === 'll') {
-      const tempWindow = mandelbrotWindow;
-      tempWindow.x_max = tempWindow.x_max * 0.75;
-      tempWindow.y_min = tempWindow.y_min * 0.75;
-      setMandelbrotWindow({...tempWindow});
-    } else if (value === 'lr') {
-      const tempWindow = mandelbrotWindow;
-      tempWindow.x_min = tempWindow.x_min * 0.75;
-      tempWindow.y_min = tempWindow.y_min * 0.75;
-      setMandelbrotWindow({...tempWindow});
-    }
-    if (value === 'up') {
-      const tempWindow = mandelbrotWindow;
-      tempWindow.y_max = tempWindow.y_max * 0.75;
-      tempWindow.x_max = tempWindow.x_max * 0.885;
-      tempWindow.x_min = tempWindow.x_min * 0.885;
-      setMandelbrotWindow({...tempWindow});
-    }
-    if (value === 'd') {
-      const tempWindow = mandelbrotWindow;
-      tempWindow.y_min = tempWindow.y_min * 0.75;
-      tempWindow.x_max = tempWindow.x_max * 0.885;
-      tempWindow.x_min = tempWindow.x_min * 0.885;
-      setMandelbrotWindow({...tempWindow});
-    } else if (value === 'in') {
-      const tempWindow = mandelbrotWindow;
-      tempWindow.x_min = tempWindow.x_min * 0.92;
-      tempWindow.y_min = tempWindow.y_min * 0.92;
-      tempWindow.x_max = tempWindow.x_max * 0.92;
-      tempWindow.y_max = tempWindow.y_max * 0.92;
-      setMandelbrotWindow({...tempWindow});
-    }
-  }
-
-  const zoomJulia = (value: string) => () => {
-    if (value === 'reset') {
-      setJuliaWindow({
-        x_min: -2.0,
-        y_min: -1.5,
-        x_max: 2.0,
-        y_max: 1.5
-      });
-    }
-    if (value === 'ul') {
-      const tempWindow = juliaWindow;
-      tempWindow.x_max = tempWindow.x_max * 0.75;
-      tempWindow.y_max = tempWindow.y_max * 0.75;
-      setJuliaWindow({...tempWindow});
-    }
-    if (value === 'l') {
-      const tempWindow = juliaWindow;
-      tempWindow.x_max = tempWindow.x_max * 0.75;
-      tempWindow.y_max = tempWindow.y_max * 0.885;
-      tempWindow.y_min = tempWindow.y_min * 0.885;
-      setJuliaWindow({...tempWindow});
-    }
-    if (value === 'r') {
-      const tempWindow = juliaWindow;
-      tempWindow.x_min = tempWindow.x_min * 0.75;
-      tempWindow.y_max = tempWindow.y_max * 0.885;
-      tempWindow.y_min = tempWindow.y_min * 0.885;
-      setJuliaWindow({...tempWindow});
-    } else if (value === 'ur') {
-      const tempWindow = juliaWindow;
-      tempWindow.x_min = tempWindow.x_min * 0.75;
-      tempWindow.y_max = tempWindow.y_max * 0.75;
-      setJuliaWindow({...tempWindow});
-    } else if (value === 'll') {
-      const tempWindow = juliaWindow;
-      tempWindow.x_max = tempWindow.x_max * 0.75;
-      tempWindow.y_min = tempWindow.y_min * 0.75;
-      setJuliaWindow({...tempWindow});
-    } else if (value === 'lr') {
-      const tempWindow = juliaWindow;
-      tempWindow.x_min = tempWindow.x_min * 0.75;
-      tempWindow.y_min = tempWindow.y_min * 0.75;
-      setJuliaWindow({...tempWindow});
-    }
-    if (value === 'up') {
-      const tempWindow = juliaWindow;
-      tempWindow.y_max = tempWindow.y_max * 0.75;
-      tempWindow.x_max = tempWindow.x_max * 0.885;
-      tempWindow.x_min = tempWindow.x_min * 0.885;
-      setJuliaWindow({...tempWindow});
-    }
-    if (value === 'd') {
-      const tempWindow = juliaWindow;
-      tempWindow.y_min = tempWindow.y_min * 0.75;
-      tempWindow.x_max = tempWindow.x_max * 0.885;
-      tempWindow.x_min = tempWindow.x_min * 0.885;
-      setJuliaWindow({...tempWindow});
-    } else if (value === 'in') {
-      const tempWindow = juliaWindow;
-      tempWindow.x_min = tempWindow.x_min * 0.92;
-      tempWindow.y_min = tempWindow.y_min * 0.92;
-      tempWindow.x_max = tempWindow.x_max * 0.92;
-      tempWindow.y_max = tempWindow.y_max * 0.92;
-      setJuliaWindow({...tempWindow});
-    }
-  }
-
   return (
     <Page>
       <ButtonContainer>
@@ -436,50 +303,6 @@ export default function Fractals() {
         />
       </ButtonContainer>
       <ButtonContainer>
-        <ButtonColumn>
-          <Label>Zoom Mandelbrot</Label>
-          <StyledButton onClick={zoomMandelbrot('reset')}>RESET</StyledButton>
-        </ButtonColumn>
-        <ButtonColumn>
-          <ButtonRow>
-            <StyledButton onClick={zoomMandelbrot('ul')}>Upper-Left</StyledButton>
-            <StyledButton onClick={zoomMandelbrot('up')}>Up</StyledButton>
-            <StyledButton onClick={zoomMandelbrot('ur')}>Upper-Right</StyledButton>
-          </ButtonRow>
-          <ButtonRow>
-            <StyledButton onClick={zoomMandelbrot('l')}>Left</StyledButton>
-            <StyledButton onClick={zoomMandelbrot('in')}>In</StyledButton>
-            <StyledButton onClick={zoomMandelbrot('r')}>Right</StyledButton>
-          </ButtonRow>
-          <ButtonRow>
-            <StyledButton onClick={zoomMandelbrot('ll')}>Lower-Left</StyledButton>
-            <StyledButton onClick={zoomMandelbrot('d')}>Down</StyledButton>
-            <StyledButton onClick={zoomMandelbrot('lr')}>Lower-Right</StyledButton>
-          </ButtonRow>
-        </ButtonColumn>
-        <ButtonColumn>
-          <Label>Zoom Julia</Label>
-          <StyledButton onClick={zoomJulia('reset')}>RESET</StyledButton>
-        </ButtonColumn>
-        <ButtonColumn>
-          <ButtonRow>
-            <StyledButton onClick={zoomJulia('ul')}>Upper-Left</StyledButton>
-            <StyledButton onClick={zoomJulia('up')}>Up</StyledButton>
-            <StyledButton onClick={zoomJulia('ur')}>Upper-Right</StyledButton>
-          </ButtonRow>
-          <ButtonRow>
-            <StyledButton onClick={zoomJulia('l')}>Left</StyledButton>
-            <StyledButton onClick={zoomJulia('in')}>In</StyledButton>
-            <StyledButton onClick={zoomJulia('r')}>Right</StyledButton>
-          </ButtonRow>
-          <ButtonRow>
-            <StyledButton onClick={zoomJulia('ll')}>Lower-Left</StyledButton>
-            <StyledButton onClick={zoomJulia('d')}>Down</StyledButton>
-            <StyledButton onClick={zoomJulia('lr')}>Lower-Right</StyledButton>
-          </ButtonRow>
-        </ButtonColumn>
-      </ButtonContainer>
-      <ButtonContainer>
         <Label>Julia Complex Number (click and Drag over Mandelbrot)</Label>
         <Label>cx
           <ComplexInput
@@ -497,6 +320,11 @@ export default function Fractals() {
             max={2.0}
             onChange={(value) => setCy(value.target.valueAsNumber)}
           /></Label>
+      </ButtonContainer>
+      <ButtonContainer>
+        <WindowZoomer name={"Mandelbrot"} window={mandelbrotWindow} defaultWindow={defaultMandelbrotPlane}
+                      setWindow={setMandelbrotWindow}/>
+        <WindowZoomer name={"Julia"} window={juliaWindow} defaultWindow={defaultJuliaPlane} setWindow={setJuliaWindow}/>
       </ButtonContainer>
       <FractalContainer>
         <MandelbrotCanvas
@@ -628,17 +456,4 @@ const ButtonRow = styled.div`
   display: flex;
   flex-direction: row;
   align-items: center;
-`;
-
-const ButtonColumn = styled.div`
-  padding: 0.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-`;
-
-const StyledButton = styled.button`
-  font-size: 0.7rem;
-  width: 80px;
-  min-height: 22px;
 `;
