@@ -13,7 +13,6 @@ export type FractalPlane = {
   x_max: number;
   y_max: number;
 };
-
 export const defaultMandelbrotPlane: FractalPlane = {
   x_min: -2.5,
   y_min: -1.25,
@@ -444,4 +443,3 @@ export const rotateMatrixCW90 = (matrix: number[][]): number[][] => {
   }
   return temp;
 }
-
