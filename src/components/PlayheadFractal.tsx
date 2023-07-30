@@ -18,6 +18,7 @@ import {
   getScalingFactors,
   OptionType,
   renderOptions,
+  lsmAudioOptions,
   rotateMatrixCW90,
   clearCanvas,
 } from "@/utils/playheadFractals";
