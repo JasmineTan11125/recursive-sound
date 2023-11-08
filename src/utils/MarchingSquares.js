@@ -1,7 +1,12 @@
+import simplify from "simplify-js";
+
 export class MarchingSquares {
   constructor(context, args = {}) {
     this.ctx = context;
     this.inputValues = args.inputValues;
+    this.tolerance = args.tolerance || 0;
+    this.cx = args.cx;
+    this.cy = args.cy;
     this.contour = [];
     this.contourX = [];
     this.contourY = [];
@@ -27,7 +32,6 @@ export class MarchingSquares {
             this.contourX.push(newX);
             let newY = (pointToWrite.y / (this.inputValues.length / 2)) - 1.0;
             this.contourY.push(newY);
-            this.ctx?.stroke();
           }
           tracePoint = nextPoint;
         }
@@ -50,16 +54,20 @@ export class MarchingSquares {
       let src = audioContext.createBufferSource();
       src.buffer = audioBuffer;
 
-      console.log('contour: ', JSON.stringify(this.contour));
+      //console.log('contour: ', JSON.stringify(this.contour.length));
+      // this.drawContour(this.contour, "red");
+      const simplified = simplify(this.contour, this.tolerance, true);
+      const directionList = this.calculateDirectionList(simplified);
+      console.log("directionList ", directionList);
+      console.log('redrawing with tolerance', this.tolerance);
+      //this.ctx?.clearRect(0, 0, this.inputValues.length, this.inputValues.length);
+      if (this.ctx) this.drawContour(this.ctx, simplified, "blue");
+
+
+      console.log('simplified contour length: ', simplified.length);
       console.log('stereo data audio buffer: ', src.buffer);
 
-      try {
-        makeDownload(src.buffer, 44100 * this.contourX.length);
-      } catch (err) {
-        console.log('make download error: ', err);
-        let download_link = document.getElementById("download_link");
-        download_link.innerText = 'Make WAV File Error: ' + err;
-      }
+      make_download(src.buffer, 44100 * audioBuffer.duration, this.cx, this.cy, this.inputValues.length);
 
     });
 
@@ -67,19 +75,64 @@ export class MarchingSquares {
       "initialized MarchingSquares class for",
       args
     );
-
+    this.ctx?.clearRect(0, 0, this.inputValues.length, this.inputValues.length);
     this.generateContour();
   }
 
-  line(from, to) {
-    this.ctx?.moveTo(from.x, from.y);
-    this.ctx?.lineTo(to.x, to.y);
+  line(ctx, from, to) {
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    // const vert = to.x - from.x;
+    // const slope = vert !== 0 ? (to.y - from.y) / vert : undefined;
+    // console.log('slope: ', slope);
+    //  if (this.ctx) this.ctx.strokeStyle = "blue";
+  }
+
+  calculateDirectionList(coords) {
+    let directions = [];
+    coords.forEach((coord, index) => {
+      if (index < coords.length - 2) {
+        directions.push(this.calcDir(coord, coords[index + 1], coords[index + 2]));
+      } else if (index === coords.length - 2) {
+        directions.push(this.calcDir(coord, coords[index + 1], coords[0]));
+      } else if (index === coords.length - 1) {
+        directions.push(this.calcDir(coord, coords[0], coords[1]));
+      }
+    });
+    return directions;
+  }
+
+  calcDir(p0, p1, p2) {
+    return (Math.atan2(p2.y - p0.y, p2.x - p0.x) - Math.atan2(p1.y - p0.y, p1.x - p0.x)) * 180 / Math.PI;
+  }
+
+  drawContour(ctx, pointList, color) {
+    //this.ctx?.clearRect(0, 0, this.inputValues.length, this.inputValues.length);
+    ctx.beginPath();
+    ctx.lineWidth = 1;
+    //ctx.strokeStyle = color;
+    console.log('pointList: ', pointList.length);
+    pointList.forEach((point, index) => {
+      if (index < pointList.length - 2) {
+        let shade = 0;
+        const rawShade = this.calcDir(point, pointList[index + 1], pointList[index + 2]);
+        console.log('shade: ', rawShade);
+        if (rawShade < 0) {
+          shade = rawShade / 2 + 180;
+        } else {
+          shade = rawShade / 2;
+        }
+        ctx.beginPath();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = `hsl(${shade}, 100%, 50%)`;
+        this.line(ctx, point, pointList[index + 1]);
+      } else if (index === pointList.length - 1) this.line(ctx, point, pointList[0]);
+      ctx.stroke();
+    });
+
   }
 
   traceContour(x, y) {
-    this.ctx?.beginPath();
-    if (this.ctx) this.ctx.lineWidth = 1;
-    if (this.ctx) this.ctx.strokeStyle = "blue";
 
     /*
           A
@@ -88,6 +141,11 @@ export class MarchingSquares {
        o --- o
           C
      */
+
+    let nw = this.inputValues[y][x];
+    let ne = this.inputValues[y][x + 1];
+    let se = this.inputValues[y + 1][x + 1];
+    let sw = this.inputValues[y + 1][x];
 
     let a = {x: x + 0.5, y: y - 1};
     let b = {x: x + 1, y: y - 0.5};
@@ -100,10 +158,10 @@ export class MarchingSquares {
     let right = {x: x + 1, y};
 
     let squareType = binaryToType(   // nw, ne, se, sw
-      this.inputValues[y][x] === 0,
-      this.inputValues[y][x + 1] === 0,
-      this.inputValues[y + 1][x + 1] === 0,
-      this.inputValues[y + 1][x] === 0
+      nw === 0,
+      ne === 0,
+      se === 0,
+      sw === 0
     );
 
     let pointToWrite = null;
@@ -114,22 +172,22 @@ export class MarchingSquares {
         nextPoint = right;
         break;
       case 1: // DOWN: 	D -> C
-        this.line(d, c);
+              //this.line(d, c);
         pointToWrite = c;
         nextPoint = down;
         break;
       case 2: // RIGHT: 	C -> B
-        this.line(c, b);
+              //this.line(c, b);
         pointToWrite = b;
         nextPoint = right;
         break;
       case 3: // RIGHT: 	D -> B
-        this.line(d, b);
+              //this.line(d, b);
         pointToWrite = b;
         nextPoint = right;
         break;
       case 4: // UP:			B -> A
-        this.line(b, a);
+              //this.line(b, a);
         pointToWrite = a;
         nextPoint = up;
         break;
@@ -141,32 +199,32 @@ export class MarchingSquares {
         //	console.log("CASE 5: current d: ", d);
         //	console.log("CASE 5: current b: ", b);
         if (JSON.stringify(this.contour[this.contour.length - 1]) === JSON.stringify(d)) {
-          this.line(d, a);
+          //this.line(d, a);
           pointToWrite = a;
           nextPoint = up;
         } else if (JSON.stringify(this.contour[this.contour.length - 1]) === JSON.stringify(b)) {
-          this.line(b, c);
+          //this.line(b, c);
           pointToWrite = c;
           nextPoint = down;
         }
         break;
       case 6: // UP:			C -> A
-        this.line(c, a);
+              //this.line(c, a);
         pointToWrite = a;
         nextPoint = up;
         break;
       case 7: // UP:			D -> A
-        this.line(d, a);
+              //this.line(d, a);
         pointToWrite = a;
         nextPoint = up;
         break;
       case 8: // LEFT:	  A -> D
-        this.line(a, d);
+              //this.line(a, d);
         pointToWrite = d;
         nextPoint = left;
         break;
       case 9: // DOWN:		A -> C
-        this.line(a, c);
+              //this.line(a, c);
         pointToWrite = c;
         nextPoint = down;
         break;
@@ -178,32 +236,32 @@ export class MarchingSquares {
         //	console.log("CASE 10: current c: ", c);
         //	console.log("CASE 10: current a: ", a);
         if (JSON.stringify(this.contour[this.contour.length - 1]) === JSON.stringify(c)) {
-          this.line(c, d);
+          //this.line(c, d);
           pointToWrite = d;
           nextPoint = left;
         } else if (JSON.stringify(this.contour[this.contour.length - 1]) === JSON.stringify(a)) {
-          this.line(a, b);
+          //this.line(a, b);
           pointToWrite = b;
           nextPoint = right;
         }
         break;
       case 11: // RIGHT:	A -> B
-        this.line(a, b);
+        //this.line(a, b);
         pointToWrite = b;
         nextPoint = right;
         break;
       case 12: // LEFT:	B -> D
-        this.line(b, d);
+        //this.line(b, d);
         pointToWrite = d;
         nextPoint = left;
         break;
       case 13: // DOWN:	B -> C
-        this.line(b, c);
+        // this.line(b, c);
         pointToWrite = c;
         nextPoint = down;
         break;
       case 14: // LEFT:	C -> D
-        this.line(c, d);
+        // this.line(c, d);
         pointToWrite = d;
         nextPoint = left;
         break;
@@ -279,9 +337,9 @@ function bufferToWave(abuffer, len) {
   }
 }
 
-function makeDownload(abuffer, total_samples) {
+function make_download(abuffer, total_samples, cx, cy, size) {
   let new_file = URL.createObjectURL(bufferToWave(abuffer, total_samples));
   let download_link = document.getElementById("download_link");
   download_link.href = new_file;
-  download_link.download = 'julia-contour-' + new Date().toISOString() + '.wav';
+  download_link.download = 'julia-contour-cx_' + cx + '_cy_' + cy + '_size_' + size + '.wav';
 }
