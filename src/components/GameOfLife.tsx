@@ -85,7 +85,7 @@ const GameOfLife = () => {
     }
     device.queue.writeBuffer(cellStateStorage[0], 0, cellStateArray);
 
-    device.queue.writeBuffer(vertexBuffer, /*bufferOffset=*/0, vertices);
+    device.queue.writeBuffer(vertexBuffer, 0, vertices);
 
     const uniformArray = new Float32Array([lifeGuiData.size, lifeGuiData.size]);
     const uniformBuffer = device.createBuffer({
