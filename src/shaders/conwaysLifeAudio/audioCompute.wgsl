@@ -1,4 +1,3 @@
-
 override WORKGROUP_SIZE: u32 = 256;
 override SAMPLING_RATE: f32 = 44100.0;
 
@@ -6,8 +5,13 @@ struct TimeInfo {
     offset: f32,
 }
 
-@group(0) @binding(0) var<uniform> time_info: TimeInfo;
-@group(0) @binding(1) var<storage, read_write> song_chunk: array<vec2<f32>>; // 2 channel pcm data
+struct AudioParam {
+    freq: f32,
+}
+
+@binding(0) @group(0) var<uniform> time_info: TimeInfo;
+@binding(1) @group(0) var<storage, read_write> song_chunk: array<vec2<f32>>; // 2 channel pcm data
+@binding(2) @group(0) var<storage, read> audio_param: AudioParam;
 
 @compute
 @workgroup_size(WORKGROUP_SIZE)
@@ -20,7 +24,8 @@ fn synthesize(@builtin(global_invocation_id) global_id: vec3<u32>) {
 
     let t = f32(sample) / SAMPLING_RATE;
 
-    song_chunk[sample] = song(time_info.offset + t, 120);
+    //song_chunk[sample] = song(time_info.offset + t, 120);
+    song_chunk[sample] = song(time_info.offset + t, audio_param.freq);
 }
 
 // -------------------------------------------------------------------------------------------------

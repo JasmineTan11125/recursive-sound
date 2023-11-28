@@ -58,6 +58,7 @@ const ConwaysLifeAudio = () => {
   const [output, setOutput] = useState<GPUBuffer>();
   const [stagingBuffer, setStagingBuffer] = useState<GPUBuffer>();
   const [timeInfoBuffer, setTimeInfoBuffer] = useState<GPUBuffer>();
+  const [audioParamBuffer, setAudioParamBuffer] = useState<GPUBuffer>();
   const [chunkBuffer, setChunkBuffer] = useState<GPUBuffer>();
   const [chunkMapBuffer, setChunkMapBuffer] = useState<GPUBuffer>();
   const [wholeTime, setWholeTime] = useState<number>(0);
@@ -81,18 +82,16 @@ const ConwaysLifeAudio = () => {
     if(playing) {
       audioContext.resume();
       let timerId: number;
-
       const f = () => {
         setWholeTime(x => x + 1)
         timerId = requestAnimationFrame(f)
       }
-
       timerId = requestAnimationFrame(f)
       return () => cancelAnimationFrame(timerId)
     } else {
       audioContext?.suspend();
     }
-  }, [audioContext, playing, context, buffer0, buffer1, renderPipeline, computePipeline, squareBuffer, uniformBindGroup, bindGroup0, bindGroup1]);
+  }, [audioContext, playing]);
 
   useEffect(() => {
     if (bufferSize && wholeTime % gameData.timestep === 0) {
@@ -289,6 +288,11 @@ const ConwaysLifeAudio = () => {
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
     });
 
+    const audioParamBuffer = device.createBuffer({
+      size: Float32Array.BYTES_PER_ELEMENT * 1,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+    });
+
     setBindGroup0(device.createBindGroup({
       layout: bindGroupLayoutCompute,
       entries: [
@@ -314,6 +318,7 @@ const ConwaysLifeAudio = () => {
       entries: [
         {binding: 0, resource: {buffer: timeInfoBuffer}},
         {binding: 1, resource: {buffer: chunkBuffer}},
+        {binding: 2, resource: {buffer: audioParamBuffer}},
       ]
     }));
 
@@ -357,6 +362,7 @@ const ConwaysLifeAudio = () => {
     setOutput(output);
     setStagingBuffer(stagingBuffer);
     setTimeInfoBuffer(timeInfoBuffer);
+    setAudioParamBuffer(audioParamBuffer);
     setChunkBuffer(chunkBuffer);
     setChunkMapBuffer(chunkMapBuffer);
     setRenderPipeline(renderPipelineInit);
@@ -432,7 +438,7 @@ const ConwaysLifeAudio = () => {
     // update uniform buffer: set the new chunk's offset in seconds from t = 0
    // console.log('writing nextChunkOffset', nextChunkOffset);
     device.queue.writeBuffer(timeInfoBuffer, 0, new Float32Array([nextChunkOffset]));
-
+    device.queue.writeBuffer(audioParamBuffer, 0, new Float32Array([Math.random() * 400 + 200]));
     const commandEncoder = device.createCommandEncoder();
 
     const pass = commandEncoder.beginComputePass();

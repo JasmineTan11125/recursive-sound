@@ -28,5 +28,5 @@ fn main(@builtin(global_invocation_id) grid: vec3<u32>) {
   let y = grid.y;
   let n = countNeighbors(x, y);
   next[getIndex(x, y)] = select(u32(n == 3u), u32(n == 2u || n == 3u), getCell(x, y) == 1u);
-  output[getIndex(x, y)] = f32(next[getIndex(x, y)]);
+  output[getIndex(x, y)] = f32(n);
 }
